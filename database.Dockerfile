@@ -1,4 +1,4 @@
-FROM postgres@sha256:eee6c6e1b0894fa4fe0075eb054af9fd1cf39a35321c2d4110626cfe506411fb
+FROM postgres@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
 # This image always starts as postgres; the root-to-postgres helper is unnecessary.
 # Removing the vulnerable executable fixes the final filesystem instead of suppressing CVEs.
 RUN rm /usr/local/bin/gosu
