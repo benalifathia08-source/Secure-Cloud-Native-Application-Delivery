@@ -4,8 +4,8 @@ resources:
   - ../../base
 images:
   - name: secure-delivery-candidate
-    newName: ghcr.io/benalifathia08-source/secure-delivery
-    digest: sha256:16879e0f18884158b47bc38987c308c5de3f5aaad2bdefaebac5e491fb57baa5
+    newName: ghcr.io/benalifathia08-source/secure-cloud-native-application-delivery
+    digest: sha256:f61cace960e8edc9f4139bb561d2999e028b384d349686245f5dcbd80e5d64c5
   - name: secure-delivery-database
-    newName: ghcr.io/benalifathia08-source/secure-delivery-database
-    digest: sha256:6ddf0e13bbb52f13cdd24f222aac8e8e5472c5f6083b713874f0c14f09f127d3
+    newName: ghcr.io/benalifathia08-source/secure-cloud-native-application-delivery-database
+    digest: sha256:ce2266de5a46394069ad3bfdc05232955e1d3e1b5d408ce0f212c6cbf0321281
