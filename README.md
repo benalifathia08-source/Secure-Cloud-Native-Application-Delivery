@@ -195,3 +195,6 @@ none of their code is copied into this repository:
   [uv](https://docs.astral.sh/uv/) (MIT / Apache-2.0)
 - Platform: [k3s](https://k3s.io) (Apache-2.0), [Flux](https://fluxcd.io) (Apache-2.0),
   [Falco](https://falco.org) (Apache-2.0), [Wazuh](https://wazuh.com) (GPLv2)
+
+---
+**Author:** Fathia Ben Ali · [LinkedIn](https://www.linkedin.com/in/fathia-ben-ali) · [All projects](https://github.com/benalifathia08-source)
