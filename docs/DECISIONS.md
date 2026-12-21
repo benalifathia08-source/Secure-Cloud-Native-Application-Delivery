@@ -121,3 +121,12 @@ so the deployed artifact is still exactly the one that passed the gates. No CVE 
 
 The policy gate also failed on the three expired exceptions, as designed. Each was re-reviewed
 against its original reasoning; the conditions are unchanged, so all three are renewed to 2027-02-27.
+
+## ADR-019 — Pin base images by tag and digest
+
+Accepted 2026-12-21. The Dockerfiles pinned base images by digest only. Without a tag, Dependabot
+could not tell which variant was in use and proposed images that are not Alpine-based (PRs #16
+and #17). The build gates blocked both, as designed: `apk` does not exist in the proposed Python
+image. The Dockerfiles now name the tag and the digest (`python:3.12-alpine@sha256:...`), so the
+build still uses the exact digest while updates stay on the intended variant. Both digests were
+refreshed from the registry in the same change.

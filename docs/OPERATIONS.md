@@ -155,7 +155,8 @@ Run scripts/resolve_tools.py deliberately, inspect the upstream changes, and upd
 Dockerfiles/bootstrap pins together with tools.lock.json. Keep base Python at 3.12 and the
 database on its intended major version; do not blindly follow a new major release.
 
-Use .github/branch-protection.json as the declared main-branch protection policy.
+Use .github/branch-protection.json as the declared main-branch protection policy. Check that it
+is still active during each review: it was found disabled on 2026-12-21 and enabled again.
 No self-hosted Actions runner is installed in the lab. See THREAT_MODEL.md for limits.
 
 ## Restart the lab
