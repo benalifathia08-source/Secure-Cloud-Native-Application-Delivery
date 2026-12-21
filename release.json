@@ -1,6 +1,6 @@
 {
-  "source_commit": "c4a73d7144c140624d43da2ff2c8fe131477d945",
-  "image": "ghcr.io/benalifathia08-source/secure-cloud-native-application-delivery@sha256:7f959f53a349e0d3249994b36edeb81d860c7dcaaf126103d92152d081348118",
-  "database_image": "ghcr.io/benalifathia08-source/secure-cloud-native-application-delivery-database@sha256:398970d59b1101ab29176125afba165201b2c3bec9473cd9e44e299d0094e260",
-  "run": "50926362761"
+  "source_commit": "cb1995fc8e5793f97b3e5adf66703a3007879dba",
+  "image": "ghcr.io/benalifathia08-source/secure-cloud-native-application-delivery@sha256:d3d7f9fd871462277894aa2ff82aaa103d2364707153aff73b6a01495b6ffa4d",
+  "database_image": "ghcr.io/benalifathia08-source/secure-cloud-native-application-delivery-database@sha256:da5fd9ad5225fc4e1b4c4daeae8a145944810e8712023d8196c229a74f6bc120",
+  "run": "50927776594"
 }
