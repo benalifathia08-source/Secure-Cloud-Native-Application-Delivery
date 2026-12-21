@@ -4,6 +4,7 @@
 
 - Base images are pinned by tag and digest, so Dependabot stays on the Alpine variants (ADR-019).
 - Refreshed the Python 3.12 and PostgreSQL 17 Alpine base images.
+- Dependabot no longer proposes new Python or PostgreSQL release lines; those need a planned upgrade.
 - A review found that protection of `main` was no longer active; it was enabled again with the
   declared policy.
 
