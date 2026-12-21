@@ -1,5 +1,12 @@
 # Changelog
 
+## Maintenance — 2026-12-21
+
+- Base images are pinned by tag and digest, so Dependabot stays on the Alpine variants (ADR-019).
+- Refreshed the Python 3.12 and PostgreSQL 17 Alpine base images.
+- A review found that protection of `main` was no longer active; it was enabled again with the
+  declared policy.
+
 ## Maintenance — 2026-11-27
 
 - New HIGH CVEs in Alpine packages (krb5-libs, libxml2, libxslt) blocked every candidate at the
