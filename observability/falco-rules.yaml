@@ -1,3 +1,34 @@
+# Runtime detections for the secure-delivery namespace. Falco reports the first rule that matches an event,
+# so the more specific rules come first. Each container runs one known program: anything else is suspicious.
+# observability/wazuh-rules.xml turns these events, and Falco's own container rules, into Wazuh alerts.
+
+- macro: sd_namespace
+  condition: (container.id != host and k8s.ns.name = secure-delivery)
+
+- macro: sd_app
+  condition: (sd_namespace and container.name = app)
+
+- macro: sd_database
+  condition: (sd_namespace and container.name = postgres)
+
+# The container's own program is always process 1 (gunicorn, or the PostgreSQL entrypoint)
+- macro: sd_main_process
+  condition: (proc.vpid = 1)
+
+# The runtime's own first step inside a container, before it starts the requested program
+- macro: sd_runtime_init
+  condition: (proc.exepath = /runc and proc.pname = runc)
+
+# Kubernetes runs pg_isready as the health check. The start script (process 1, bash) runs a few helpers and is then
+# replaced by PostgreSQL, so a child of a bash that is process 1 can only exist during the start.
+- macro: sd_database_routine
+  condition: >
+    (sd_database and (proc.exepath = /usr/local/bin/pg_isready
+    or (proc.pvpid = 1 and proc.pname in (bash, docker-entrypoi))))
+
+- macro: sd_expected
+  condition: (sd_main_process or sd_runtime_init or sd_database_routine)
+
 - rule: Secure Delivery Canary Read
   desc: Detect a controlled sensitive-file-access simulation in a container.
   condition: >
@@ -9,3 +40,64 @@
     container_id=%container.id file=%fd.name)
   priority: WARNING
   tags: [secure_delivery, canary, mitre_credential_access, T1552]
+
+- rule: Secure Delivery Unapproved Image
+  desc: A program runs in the namespace from an image that this project did not build
+  condition: >
+    evt.type in (execve, execveat) and evt.failed=false and sd_namespace
+    and container.image.repository exists and not sd_runtime_init
+    and not container.image.repository startswith ghcr.io/benalifathia08-source/secure-cloud-native-application-delivery
+  output: Program from an unapproved image in the namespace (process=%proc.name command=%proc.cmdline)
+  priority: WARNING
+  tags: [secure_delivery, mitre_execution, T1610]
+
+- rule: Secure Delivery Program Run From Writable Path
+  desc: The root file system is read-only, so a downloaded tool can only be started from a writable volume
+  condition: >
+    evt.type in (execve, execveat) and evt.failed=false and sd_namespace
+    and (proc.exepath startswith /tmp/ or proc.exepath startswith /dev/shm/
+    or proc.exepath startswith /run/ or proc.exepath startswith /var/run/
+    or proc.exepath startswith /var/lib/postgresql/)
+  output: Program started from a writable path (process=%proc.name path=%proc.exepath parent=%proc.pname command=%proc.cmdline)
+  priority: CRITICAL
+  tags: [secure_delivery, mitre_command_and_control, T1105]
+
+- rule: Secure Delivery Shell Started
+  desc: Neither container needs a shell once it runs
+  condition: >
+    evt.type in (execve, execveat) and evt.failed=false and (sd_app or sd_database)
+    and proc.name in (ash, bash, csh, dash, ksh, sh, tcsh, zsh)
+    and not sd_expected
+  output: Shell started in a container (process=%proc.name parent=%proc.pname command=%proc.cmdline)
+  priority: ERROR
+  tags: [secure_delivery, mitre_execution, T1059.004]
+
+- rule: Secure Delivery Unexpected Process
+  desc: A program other than the application, the database or its health check was started
+  condition: >
+    evt.type in (execve, execveat) and evt.failed=false and (sd_app or sd_database)
+    and not sd_expected
+  output: Unexpected program in a container (process=%proc.name parent=%proc.pname command=%proc.cmdline)
+  priority: WARNING
+  tags: [secure_delivery, mitre_execution, T1059]
+
+- rule: Secure Delivery Secret Read
+  desc: The database password is in the environment of the application, readable through /proc
+  condition: >
+    evt.type in (open, openat, openat2) and evt.is_open_read=true and evt.failed=false and sd_namespace
+    and ((fd.name startswith /proc/ and fd.name endswith /environ)
+    or fd.name startswith /var/run/secrets/ or fd.name startswith /run/secrets/
+    or fd.name in (/etc/shadow, /etc/shadow-))
+  output: Secret read in a container (file=%fd.name process=%proc.name parent=%proc.pname command=%proc.cmdline)
+  priority: CRITICAL
+  tags: [secure_delivery, mitre_credential_access, T1552]
+
+- rule: Secure Delivery Unexpected Connection
+  desc: The application talks to PostgreSQL and DNS only, the database to nobody. NetworkPolicy blocks the rest; this reports the attempt
+  condition: >
+    evt.type=connect and fd.typechar in (4, 6) and (sd_app or sd_database)
+    and fd.sip != 127.0.0.1 and fd.sip != ::1
+    and not (sd_app and fd.sport in (53, 5432))
+  output: Unexpected connection attempt from a container (connection=%fd.name process=%proc.name command=%proc.cmdline)
+  priority: ERROR
+  tags: [secure_delivery, mitre_command_and_control, T1071]

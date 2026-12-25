@@ -3,7 +3,7 @@
 A local Kubernetes security lab that gates application releases, limits workload privileges,
 and connects runtime detection to an existing Wazuh SOC lab.
 
-[![Security delivery](https://github.com/benalifathia08-source/secure-delivery/actions/workflows/security.yaml/badge.svg?branch=main)](https://github.com/benalifathia08-source/secure-delivery/actions/workflows/security.yaml)
+[![Security delivery](https://github.com/benalifathia08-source/Secure-Cloud-Native-Application-Delivery/actions/workflows/security.yaml/badge.svg?branch=main)](https://github.com/benalifathia08-source/Secure-Cloud-Native-Application-Delivery/actions/workflows/security.yaml)
 
 **Verified on local hardware.** The delivery pipeline, workload restrictions, network isolation,
 runtime detection, Wazuh indexing, database restore and GitOps rollback have been executed.
@@ -61,8 +61,9 @@ flowchart LR
 5. **The workloads run restricted:** Pod Security Admission (restricted), non-root users,
    read-only root filesystems, dropped capabilities, resource limits, no service-account tokens,
    default-deny NetworkPolicies and a SELECT-only database role.
-6. **Falco watches the node** with modern eBPF; its alerts and selected application logs are
-   forwarded to the Wazuh SOC lab through custom rules 112300–112302.
+6. **Falco watches the node** with modern eBPF. Seven rules of this project and Falco's own container
+   rules raise alerts in the Wazuh SOC lab, next to selected application logs
+   (see [Runtime detection](#runtime-detection)).
 
 The application is a deliberately small, read-only release inventory API (`/api/releases`,
 `/health/live`, `/health/ready`), so the project is about delivery and runtime security, not the app.
@@ -71,16 +72,44 @@ The application is a deliberately small, read-only release inventory API (`/api/
 
 | Demonstration | Observed result |
 |---|---|
-| Clean candidate | [Hosted gates passed](https://github.com/benalifathia08-source/secure-delivery/actions/runs/39972006316); both images promoted by digest |
-| Synthetic credential and privileged manifest | [Demonstration PR rejected](https://github.com/benalifathia08-source/secure-delivery/pull/2), then closed without merging |
+| Clean candidate | [Hosted gates passed](https://github.com/benalifathia08-source/Secure-Cloud-Native-Application-Delivery/actions/runs/39972006316); both images promoted by digest |
+| Synthetic credential and privileged manifest | [Demonstration PR rejected](https://github.com/benalifathia08-source/Secure-Cloud-Native-Application-Delivery/pull/2), then closed without merging |
 | Pod security and permissions | [Privileged pod and excess reconciler access denied](evidence/admission-rbac-runtime.json) |
 | Network isolation | [Authorized client succeeded; unauthorized client blocked](evidence/network-isolation.json) |
-| Runtime detection | [Falco canary alert reached Wazuh](evidence/runtime-detection.json), level 10 |
+| Runtime detection | [10 of 10 harmless attack steps raised an alert in Wazuh](evidence/runtime-detections.json); a restart of both pods and one minute of normal requests raised none |
 | Centralized telemetry | [Runtime and application events indexed](evidence/indexed-alerts.json) |
 | Recovery | [Database restore tested](evidence/backup-restore.json); [0.1.1 → 0.1.0 rollback](evidence/release-after-rollback.json), then [0.1.1 restored](evidence/release-restored-current.json) |
 | Ongoing maintenance | New base-image CVEs and expired exceptions blocked releases until fixed ([ADR-018](docs/DECISIONS.md)); Dependabot updates pass the same gates |
 
-The runtime canary is a controlled sensitive-file-access simulation, not an exploit.
+The attack steps are harmless simulations started by an administrator, not exploits.
+
+## Runtime detection
+
+Each container runs one known program, so the rules do not look for known attack tools: they report
+anything that is not that program. Tested live on 2026-12-25 with
+[verify_detections.py](scripts/verify_detections.py):
+
+| Harmless test | Falco rule | Wazuh level | ATT&CK |
+|---|---|---|---|
+| Shell in the application, and in the database container | Shell Started | 12 | T1059.004 |
+| Command run through PostgreSQL (`COPY FROM PROGRAM`) | Run shell untrusted (Falco's own) | 13 | T1059.004 |
+| Discovery command (`id`) | Unexpected Process | 10 | T1059 |
+| Tool copied to `/tmp` and started | Program Run From Writable Path | 14 | T1105 |
+| Database password read from the process environment | Secret Read | 13 | T1552 |
+| Connection to the internet, and to the Kubernetes API | Unexpected Connection | 12 | T1071 |
+| Link to `/etc/shadow` | Create Symlink Over Sensitive Files (Falco's own) | 7 | – |
+| Pod with an image from elsewhere | Unapproved Image | 10 | T1610 |
+
+Three normal situations were tested too:
+
+- **Restart of the application and the database:** no alert.
+- **One minute of health checks and real requests:** no alert.
+- **Manual database backup:** one alert, on purpose. Somebody ran a program inside the database container.
+
+The first version of the rules failed this test: it reported every health check, because the container
+runtime's own first step looked like an unknown program. An earlier gap was larger. Falco's standard rules
+had been running since October, but Wazuh accepted only the canary event and dropped the rest.
+
 
 ## Security design
 
@@ -108,12 +137,14 @@ not protect against, such as a malicious repository administrator.
    lower severity bar.
 3. **Remove what you don't use.** The PostgreSQL image shipped a vulnerable helper (`gosu`) that
    this deployment never needs. Deleting it fixed the finding instead of documenting it (ADR-013).
-4. **Test the scanners themselves.** A scanner that crashes or is misconfigured can look like a pass.
+4. **An alert that nobody receives is not a detection.** Falco's standard rules were active from October,
+   but Wazuh had no rule for their events (ADR-020). The tests now fail if a Falco rule has no Wazuh rule or no live test.
+5. **Test the scanners themselves.** A scanner that crashes or is misconfigured can look like a pass.
    The negative fixtures prove on every run that Gitleaks, Trivy and Checkov still catch planted
    problems, and scanner errors fail the build.
-5. **Scan what can reach production.** Scanning every branch let the deliberately insecure demo
+6. **Scan what can reach production.** Scanning every branch let the deliberately insecure demo
    branch block clean releases; the gates now scan the candidate's own history (ADR-016).
-6. **Least privilege needs written exceptions.** Flux genuinely needs to manage the app's
+7. **Least privilege needs written exceptions.** Flux genuinely needs to manage the app's
    NetworkPolicies; that permission is scoped, reviewed and recorded as EX-003, not hidden.
 
 ## Known limits
@@ -121,6 +152,10 @@ not protect against, such as a malicious repository administrator.
 - Single-node local k3s lab: no public ingress, no high availability, no AWS/Azure deployment.
 - Backups stay on the application VM, so they do not survive loss of that VM.
 - Falco detects and alerts; it does not contain.
+- The detections were tested with ten scripted steps and minutes of normal traffic, not weeks of it.
+- Code that runs inside the application's own Python process, without starting a program, is only seen when it
+  opens a watched file or an unexpected connection.
+- Falco events of the virtual machine itself are not forwarded as alerts.
 - Image rollback does not reverse database schema changes.
 - Not yet done: a rebuild on a clean OS, off-host encrypted backups, scheduled rescans of the
   running images, and signed images with SBOMs and admission checks (for example Cosign with Kyverno).
@@ -151,11 +186,12 @@ python3 scripts/bootstrap_credentials.py --provision
 bash scripts/bootstrap_falco.sh        # signed Falco package, modern eBPF
 sudo python3 scripts/install_wazuh_agent.py   # forward Falco + app events to Wazuh
 python3 scripts/verify_cluster.py      # admission, RBAC, network and runtime checks
+python3 scripts/verify_detections.py   # attack steps and normal work against the Falco rules
 ```
 
 The [operations runbook](docs/OPERATIONS.md) covers each step, the Wazuh agent and rules,
 backup and restore, rollback and restart. To run it from your own fork, change the GitRepository
-URL and image locations. Database credentials are generated on the lab host and never stored in Git.
+URL, the image locations and the approved image name in `observability/falco-rules.yaml`. Database credentials are generated on the lab host and never stored in Git.
 
 ## Repository layout
 
@@ -168,15 +204,15 @@ deploy/platform/    namespace, scoped Flux RBAC and Git source (applied once)
 observability/      Falco rules and output, Wazuh agent config and rules, log collector
 security/           exception ledger, ZAP scan configuration
 scripts/            ci.py and policy.py (gates), promote.py and rollback.py (delivery),
-                    bootstrap_*.sh and verify_cluster.py (lab), backup_database.py (recovery)
-tests/              unit tests for the app, policy check and promotion
+                    bootstrap_*.sh and verify_*.py (lab), backup_database.py (recovery)
+tests/              unit tests for the app, policy check, promotion and detection rules
 evidence/           sanitized results behind every claim in this README
 docs/               decisions, threat model, validation, operations, walkthrough, screenshots
 Dockerfile          application image; database.Dockerfile: hardened PostgreSQL image
 tools.lock.json     pinned actions, images and tool versions
 ```
 
-More detail: [decisions](docs/DECISIONS.md) (18 ADRs), [validation](docs/VALIDATION.md),
+More detail: [decisions](docs/DECISIONS.md) (20 ADRs), [validation](docs/VALIDATION.md),
 [threat model](docs/THREAT_MODEL.md), [operations](docs/OPERATIONS.md),
 [walkthrough](docs/DEMO.md), [security policy](SECURITY.md), [evidence index](evidence/README.md),
 [changelog](CHANGELOG.md) and [primary references](docs/SOURCES.md).

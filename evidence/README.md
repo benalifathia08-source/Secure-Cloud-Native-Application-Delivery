@@ -10,6 +10,7 @@ identities, credentials, full raw events and kubeconfigs excluded.
 | admission-rbac-runtime.json | Restricted admission and deployment identity limits were enforced |
 | network-isolation.json | Equivalent ready clients had allowed versus denied application connectivity |
 | runtime-detection.json | A controlled container canary read produced a level-10 Wazuh alert |
+| runtime-detections.json | Ten attack steps raised Falco events and Wazuh alerts; a restart and normal requests raised none |
 | indexed-alerts.json | Runtime and selected application alerts reached the Wazuh indexer |
 | backup-restore.json | A private backup restored successfully into a disposable database |
 | rejected-demo.json | The intentionally insecure PR failed secret and configuration gates |

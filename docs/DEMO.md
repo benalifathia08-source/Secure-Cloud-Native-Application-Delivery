@@ -49,7 +49,13 @@ The two network clients have equivalent egress permissions; their ingress role l
 The script cleans its named resources afterward. A denied connection can fail immediately
 or time out. Labels rely on RBAC limits on who can create and relabel workloads.
 
-Search Wazuh for rule IDs 112300 and 112301. Confirm the fresh canary timestamp reached
+Then run the attack steps and normal work against the detection rules:
+
+```sh
+python3 scripts/verify_detections.py
+```
+
+Search Wazuh for rule IDs 112300, 112301 and 112310-112325. Confirm the fresh canary timestamp reached
 the indexer and explain the level-10 controlled file-read simulation. Falco detects;
 NetworkPolicy and Pod Security enforce. This is not a claim of successful exploitation.
 
