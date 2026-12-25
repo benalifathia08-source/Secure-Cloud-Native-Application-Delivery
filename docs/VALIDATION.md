@@ -139,3 +139,17 @@ Local checks after updating the lockfile: ten tests passed, Ruff and repository 
 and Gitleaks found no secrets in HEAD ancestry or the worktree. Relative documentation links
 were also checked. These local checks supplement the hosted container and scanner evidence.
 
+## Runtime detections
+
+On 2026-12-25 at 09:48 UTC, `verify_detections.py` ran against the live application 0.1.1 and database.
+All ten attack steps raised the expected Falco rule, and Wazuh raised an alert for each. Replacing both pods,
+then one minute of health checks and application requests, raised nothing. A manual `pg_dump` raised the one
+alert that is intended. [Results](../evidence/runtime-detections.json).
+
+The first run, four minutes earlier, passed 9 of 12 checks: health checks and the PostgreSQL start script were
+reported, PostgreSQL's shell was reported by Falco's own rule instead of the project's, and the restart had
+not replaced the application pod because Flux reverted it. The rules and the test were corrected before the
+second run; for PostgreSQL's shell, the expected rule was changed to Falco's own, which now has a
+level 13 alert.
+
+At 09:51 UTC, `verify_cluster.py` passed all its checks with the new rules, including the canary.

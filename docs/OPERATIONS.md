@@ -87,20 +87,30 @@ bash scripts/bootstrap_falco.sh
 sudo python3 scripts/install_wazuh_agent.py
 ```
 
-This installs modern-eBPF Falco, the controlled canary rule, rotating JSON output and the
+This installs modern-eBPF Falco, the runtime detection rules, rotating JSON output and the
 selected application log collector. Existing Wazuh agent configuration is backed up locally;
 logcollector configuration is tested before restarting the agent. Successful routine health
 probes are excluded from forwarding to reduce noise. Request payloads and credentials are
 never selected by the application collector.
 
-On the Wazuh manager, first confirm rule IDs 112300-112302 are unused. Copy
+On the Wazuh manager, first confirm rule IDs 112300-112399 are unused. Copy
 observability/wazuh-rules.xml to /var/ossec/etc/rules/secure_delivery_rules.xml with owner/group
 wazuh and mode 0640. Validate with /var/ossec/bin/wazuh-analysisd -t before restarting
 wazuh-manager. If validation fails, remove the new project rule file or restore its previous
 version before restarting. No existing ruleset files need to be edited.
 
+Test the detections on the application VM, then list the alerts on the Wazuh server with the start
+time that the first script prints:
+
+```sh
+python3 scripts/verify_detections.py
+sudo python3 scripts/wazuh_alerts.py 2026-12-25T09:48:24
+```
+
+The first script replaces both pods once and needs about two and a half minutes.
+
 Search Wazuh for rule.id:112300 (runtime simulation), rule.id:112301 (application access),
-and rule.id:112302 (application 5xx). Validate both the manager alert and indexer ingestion.
+rule.id:112302 (application 5xx) and rule.id:112310-112325 (runtime detections). Validate both the manager alert and indexer ingestion.
 The canary is a simulation, not an actual credential theft or successful exploit.
 
 ## Back up and verify database recovery

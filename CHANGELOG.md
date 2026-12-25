@@ -1,5 +1,13 @@
 # Changelog
 
+## Runtime detections — 2026-12-25
+
+- Six new Falco rules: shell, unexpected program, program from a writable path, secret read, unexpected
+  connection and unapproved image. Each has a Wazuh rule.
+- Wazuh now also accepts Falco's standard rules for containers; it had dropped them (ADR-020).
+- New live test with ten attack steps and three normal situations, and tests that keep the Falco rules,
+  the Wazuh rules and the live test in step.
+
 ## Maintenance — 2026-12-21
 
 - Base images are pinned by tag and digest, so Dependabot stays on the Alpine variants (ADR-019).

@@ -1,0 +1,166 @@
+{
+  "start_utc": "2026-12-25T09:48:24.013587",
+  "routine": [
+    {
+      "name": "Restart of the application and the database",
+      "expected": null,
+      "observed": [],
+      "passed": true
+    },
+    {
+      "name": "One minute of health checks and application requests",
+      "expected": null,
+      "observed": [],
+      "passed": true
+    }
+  ],
+  "administration": [
+    {
+      "name": "Manual database backup",
+      "expected": "Unexpected Process",
+      "observed": [
+        "Unexpected Process"
+      ],
+      "passed": true
+    }
+  ],
+  "attacks": [
+    {
+      "name": "Shell in the application",
+      "expected": "Shell Started",
+      "observed": [
+        "Shell Started"
+      ],
+      "passed": true
+    },
+    {
+      "name": "Shell in the database container",
+      "expected": "Shell Started",
+      "observed": [
+        "Shell Started"
+      ],
+      "passed": true
+    },
+    {
+      "name": "Command run through PostgreSQL (COPY FROM PROGRAM)",
+      "expected": "Run shell untrusted",
+      "observed": [
+        "Run shell untrusted",
+        "Unexpected Process"
+      ],
+      "passed": true
+    },
+    {
+      "name": "Discovery command",
+      "expected": "Unexpected Process",
+      "observed": [
+        "Unexpected Process"
+      ],
+      "passed": true
+    },
+    {
+      "name": "Tool copied to /tmp and started",
+      "expected": "Program Run From Writable Path",
+      "observed": [
+        "Program Run From Writable Path",
+        "Unexpected Process"
+      ],
+      "passed": true
+    },
+    {
+      "name": "Password read from the process environment",
+      "expected": "Secret Read",
+      "observed": [
+        "Secret Read",
+        "Unexpected Process"
+      ],
+      "passed": true
+    },
+    {
+      "name": "Connection to the internet",
+      "expected": "Unexpected Connection",
+      "observed": [
+        "Unexpected Connection",
+        "Unexpected Process"
+      ],
+      "passed": true
+    },
+    {
+      "name": "Connection to the Kubernetes API",
+      "expected": "Unexpected Connection",
+      "observed": [
+        "Unexpected Connection",
+        "Unexpected Process"
+      ],
+      "passed": true
+    },
+    {
+      "name": "Link to a sensitive file (standard Falco rule)",
+      "expected": "Create Symlink Over Sensitive Files",
+      "observed": [
+        "Create Symlink Over Sensitive Files",
+        "Unexpected Process"
+      ],
+      "passed": true
+    },
+    {
+      "name": "Pod with an image from elsewhere",
+      "expected": "Unapproved Image",
+      "observed": [
+        "Unapproved Image"
+      ],
+      "passed": true
+    }
+  ],
+  "wazuh_alerts": [
+    {
+      "rule": "112310",
+      "level": 7,
+      "falco_rule": "Create Symlink Over Sensitive Files",
+      "count": 1
+    },
+    {
+      "rule": "112312",
+      "level": 13,
+      "falco_rule": "Run shell untrusted",
+      "count": 1
+    },
+    {
+      "rule": "112320",
+      "level": 10,
+      "falco_rule": "Secure Delivery Unapproved Image",
+      "count": 4
+    },
+    {
+      "rule": "112321",
+      "level": 14,
+      "falco_rule": "Secure Delivery Program Run From Writable Path",
+      "count": 1
+    },
+    {
+      "rule": "112322",
+      "level": 12,
+      "falco_rule": "Secure Delivery Shell Started",
+      "count": 2
+    },
+    {
+      "rule": "112323",
+      "level": 10,
+      "falco_rule": "Secure Delivery Unexpected Process",
+      "count": 9
+    },
+    {
+      "rule": "112324",
+      "level": 13,
+      "falco_rule": "Secure Delivery Secret Read",
+      "count": 1
+    },
+    {
+      "rule": "112325",
+      "level": 12,
+      "falco_rule": "Secure Delivery Unexpected Connection",
+      "count": 2
+    }
+  ],
+  "sanitization": "Rule names and counts only; addresses, container identifiers and raw events omitted."
+}

@@ -13,7 +13,8 @@ as potentially hostile. GitHub-hosted CI and the local lab are separate trust do
 - Unsafe workload changes: Trivy, Checkov and repository policy; Restricted admission.
 - Compromised ordinary app process: SELECT-only database identity, no API token,
   reduced Linux privileges, resource boundaries and network restrictions.
-- Suspicious runtime activity: Falco rules and Wazuh collection, with detection tests.
+- Suspicious runtime activity: any program, connection or secret read that does not belong to the
+  application or the database is reported by Falco and raised in Wazuh, with live tests.
 - Mutable release tags: action SHA and container digest pinning.
 
 ## Important limits
@@ -23,6 +24,8 @@ as potentially hostile. GitHub-hosted CI and the local lab are separate trust do
   can spoof application labels; RBAC must restrict who can create or modify workloads.
 - NetworkPolicy controls supported pod traffic, not every host-network or node path.
 - Static scans cannot prove absence of vulnerabilities; ZAP coverage depends on exercised routes.
+- Code injected into the application's own process starts no program. It is reported only when it opens a
+  watched file or an unexpected connection; queries over the normal database connection are not reported.
 - Falco alerting is detection, not automatic containment. Sensor privileges are separate from
   the application namespace.
 - Local PostgreSQL storage is single-node and not highly available. Image rollback does not

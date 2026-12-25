@@ -130,3 +130,17 @@ and #17). The build gates blocked both, as designed: `apk` does not exist in the
 image. The Dockerfiles now name the tag and the digest (`python:3.12-alpine@sha256:...`), so the
 build still uses the exact digest while updates stay on the intended variant. Both digests were
 refreshed from the registry in the same change.
+
+## ADR-020 — Report everything that is not the expected program
+
+Accepted 2026-12-25. Until now the only runtime detection was a canary file. Falco's standard rules were
+loaded, but no Wazuh rule accepted their events, so they were dropped.
+
+Each container runs one known program. The new Falco rules therefore describe the expected behaviour and
+report the rest, which needs no list of attack tools. The exceptions are narrow: process 1, the container
+runtime's own first step, the PostgreSQL health check, and the helpers of the PostgreSQL start script.
+A manual backup is reported on purpose. The approved image is recognised by its repository name; the digest
+is already fixed by Flux.
+
+Wazuh accepts any Falco event that comes from a container. Events of the virtual machine itself stay out: in
+the saved logs nearly all of them were the lab's own Splunk and Wazuh agents.
